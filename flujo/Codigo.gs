@@ -83,6 +83,21 @@ function alEnviarFormulario(e) {
     registrar(hoja, solicitud, decision.aprobada ? 'Aprobada' : 'Rechazada', decision.motivo, folioDevolucion);
   } catch (error) {
     registrar(hoja, solicitud, 'Error', error.message, '');
+    avisarError(libro, solicitud, error);
+  }
+}
+
+/** Si una solicitud falla, le avisa al encargado para que la revise a mano (RNF3). */
+function avisarError(libro, s, error) {
+  try {
+    const config = leerConfig(libro);
+    GmailApp.sendEmail(config['Correo del encargado'],
+      'Teline · Solicitud con error',
+      'No se pudo procesar la solicitud del pedido ' + s.folio + ' (producto ' + s.codigo +
+      ', correo ' + s.correo + ').\n\nError: ' + error.message +
+      '\n\nRevísala a mano en la pestaña Solicitudes.');
+  } catch (e) {
+    // Si tampoco se puede mandar el aviso, la solicitud ya quedó registrada como «Error».
   }
 }
 

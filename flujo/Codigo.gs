@@ -126,6 +126,10 @@ function decidir(solicitud, libro, config) {
   }
 
   const plazo = Number(config['Días de plazo']);
+  // Si el plazo de Config está vacío o no es número, se marca como error en vez de aprobar o rechazar todo
+  if (!(plazo > 0)) {
+    throw new Error('Config: «Días de plazo» no es un número válido');
+  }
   const dias = diasEntre(aFecha(pedido['Fecha de entrega']), solicitud.fecha);
   if (dias > plazo) {
     return { aprobada: false, motivo: 'Fuera de plazo (' + dias + ' días)' };

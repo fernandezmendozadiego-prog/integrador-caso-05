@@ -75,7 +75,7 @@ function alEnviarFormulario(e) {
 
     let folioDevolucion = '';
     if (decision.aprobada) {
-      folioDevolucion = 'DEV-' + Utilities.formatDate(solicitud.fecha, 'America/Mexico_City', 'yyyyMMdd-HHmmss');
+      folioDevolucion = 'DEV-' + Utilities.formatDate(solicitud.fecha, 'America/Mexico_City', 'yyyyMMdd-HHmmss') + '-' + solicitud.folio;
       enviarGuia(solicitud, decision, folioDevolucion, config);
     } else {
       enviarRechazo(solicitud, decision.motivo);

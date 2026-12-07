@@ -131,6 +131,10 @@ function decidir(solicitud, libro, config) {
     throw new Error('Config: «Días de plazo» no es un número válido');
   }
   const dias = diasEntre(aFecha(pedido['Fecha de entrega']), solicitud.fecha);
+  // Una fecha de entrega futura daría días negativos y se aprobaría por error
+  if (dias < 0) {
+    return { aprobada: false, motivo: 'El pedido todavía no se entrega' };
+  }
   if (dias > plazo) {
     return { aprobada: false, motivo: 'Fuera de plazo (' + dias + ' días)' };
   }

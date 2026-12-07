@@ -21,7 +21,7 @@ Hechas el 6 de diciembre de 2026 enviando el formulario real y revisando la hoja
 | T13 | RF7 | Las 7 solicitudes rechazadas | Cada una recibe correo con su motivo | 7 correos «Tu solicitud de devolución fue rechazada», uno por cada pedido rechazado (T2–T5, T7, T8, T12) | Sí |
 | T14 | RF8 | Se corrió `enviarReporteSemanal` a mano | Totales iguales a la hoja | Correo: 13 recibidas, 4 aprobadas, 7 rechazadas, 1 con error, rechazos por motivo; coincide con la hoja | Sí |
 | T15 | RNF2 | Hora del formulario contra hora del correo | 2 minutos o menos | Todos los correos llegaron en el mismo minuto del envío | Sí |
-| T16 | RNF1 | Enviar el formulario desde el celular con la computadora apagada | Se procesa completo | _Pendiente: se hace el 7 de diciembre_ | — |
+| T16 | RNF1 | Enviar el formulario desde el celular con la computadora apagada | Se procesa completo | Computadora en suspensión de 11:24 a 11:27 p. m. (registro de Windows). Desde el celular se envió TL-1001 · P007 a las 11:25 p. m. y a las 11:25 p. m. llegó al celular el correo «Tu solicitud de devolución fue rechazada» con su motivo (grabado en video) | Sí |
 | T17 | RF6 (después de la revisión 3) | TL-1003 · P003 · sin usar | Folio de devolución con el folio del pedido | Aprobada, folio DEV-20261206-225614-TL-1003 | Sí |
 | T18 | RNF3 (después de la revisión 4) | TL-1002 · correo «correo-sin-arroba» | «Error» en la hoja y aviso al encargado | «Error» registrado y llegó el correo «Teline · Solicitud con error» al encargado | Sí |
 
@@ -35,7 +35,7 @@ Hechas el 6 de diciembre de 2026 enviando el formulario real y revisando la hoja
 | Indicador | Cómo se mide | Antes (a mano) | Después (automático) | Mejora |
 |---|---|---|---|---|
 | Tiempo por solicitud | Del envío del formulario a la respuesta al cliente | ≈ 12 min (estimado, Misión 2) | 4.2 s de proceso en promedio (20 ejecuciones, de 2.2 s a 7.1 s); el correo llegó en el mismo minuto del envío en todas | De minutos a segundos |
-| Errores | Solicitudes resueltas con el resultado equivocado | No medido (caso ficticio) | 0 de 17 pruebas ejecutadas (T1–T15, T17, T18) | — |
+| Errores | Solicitudes resueltas con el resultado equivocado | No medido (caso ficticio) | 0 de 18 pruebas ejecutadas (T1–T18) | — |
 | **Propio:** trabajo del encargado por semana | Tiempo que el encargado dedica a devoluciones | ≈ 9 h (estimado, Misión 2: 40 × 12 min + 1 h de reporte) | Solo revisa las solicitudes marcadas «Error» (le llega aviso) y lee el reporte del lunes; no medido | Ya no atiende cada solicitud a mano |
 
 ## Revisión de código

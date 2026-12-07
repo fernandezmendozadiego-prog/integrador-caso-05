@@ -22,7 +22,7 @@ Hoy una persona de la tienda atiende cada devolución a mano: lee el correo del 
 
 ## Ahorro estimado
 
-> Cifras **estimadas** para planear. El tiempo real se mide con cronómetro en la Misión 7 y se actualiza aquí.
+> Cifras **estimadas**: el caso es ficticio y no hay una tienda real donde cronometrar el proceso a mano. En la Misión 7 ([7-calidad.md](7-calidad.md)) se comparan con el tiempo **medido** del sistema automático.
 
 | Paso a mano | Minutos por devolución |
 |---|---|

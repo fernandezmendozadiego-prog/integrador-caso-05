@@ -22,25 +22,30 @@ Hechas el 6 de diciembre de 2026 enviando el formulario real y revisando la hoja
 | T14 | RF8 | Se corrió `enviarReporteSemanal` a mano | Totales iguales a la hoja | Correo: 13 recibidas, 4 aprobadas, 7 rechazadas, 1 con error, rechazos por motivo; coincide con la hoja | Sí |
 | T15 | RNF2 | Hora del formulario contra hora del correo | 2 minutos o menos | Todos los correos llegaron en el mismo minuto del envío | Sí |
 | T16 | RNF1 | Enviar el formulario desde el celular con la computadora apagada | Se procesa completo | _Pendiente: se hace el 7 de diciembre_ | — |
+| T17 | RF6 (después de la revisión 3) | TL-1003 · P003 · sin usar | Folio de devolución con el folio del pedido | Aprobada, folio DEV-20261206-225614-TL-1003 | Sí |
+| T18 | RNF3 (después de la revisión 4) | TL-1002 · correo «correo-sin-arroba» | «Error» en la hoja y aviso al encargado | «Error» registrado y llegó el correo «Teline · Solicitud con error» al encargado | Sí |
 
 ## Indicadores: antes y después
 
-Medidos con cronómetro por _(nombre de la persona de otro equipo)_. «Antes» es hacer 5 devoluciones a mano (buscar el pedido en la hoja, revisar el producto, contar los días, escribir el correo y la guía); «después» es enviar 5 formularios y esperar el correo.
+**Cómo se obtuvieron:** el caso es ficticio, no existe una tienda real donde cronometrar a una persona. Por eso:
+
+- **Antes (a mano)** es la **estimación** de la Misión 2 ([2-negocio.md](2-negocio.md)), paso por paso. No es una medición.
+- **Después (automático)** está **medido** con los registros reales del sistema: la pestaña *Ejecuciones* de Apps Script (duración de cada corrida disparada por el formulario el 6 de diciembre) y la hora de llegada de los correos en Gmail.
 
 | Indicador | Cómo se mide | Antes (a mano) | Después (automático) | Mejora |
 |---|---|---|---|---|
-| Tiempo por solicitud | Promedio de 5 solicitudes, del envío a la respuesta al cliente | ___ min | ___ min | ___ |
-| Errores | Solicitudes mal resueltas de 5 (motivo equivocado o plazo mal contado) | ___ de 5 | ___ de 5 | ___ |
-| **Propio:** trabajo del encargado por semana | Minutos que el encargado pasa en devoluciones (revisar + reporte) | ___ min | ___ min | ___ |
+| Tiempo por solicitud | Del envío del formulario a la respuesta al cliente | ≈ 12 min (estimado, Misión 2) | 4.2 s de proceso en promedio (20 ejecuciones, de 2.2 s a 7.1 s); el correo llegó en el mismo minuto del envío en todas | De minutos a segundos |
+| Errores | Solicitudes resueltas con el resultado equivocado | No medido (caso ficticio) | 0 de 17 pruebas ejecutadas (T1–T15, T17, T18) | — |
+| **Propio:** trabajo del encargado por semana | Tiempo que el encargado dedica a devoluciones | ≈ 9 h (estimado, Misión 2: 40 × 12 min + 1 h de reporte) | Solo revisa las solicitudes marcadas «Error» (le llega aviso) y lee el reporte del lunes; no medido | Ya no atiende cada solicitud a mano |
 
 ## Revisión de código
 
-Revisó: _(nombre y equipo)_ · Fecha: ___
+**Revisó:** revisión hecha con apoyo de IA (Claude, de Anthropic), declarada. Cada hallazgo se corrigió en Apps Script y se subió como un commit aparte. · **Fecha:** 6 de diciembre de 2026
 
 | # | Qué encontró | Archivo y línea | Cómo lo corregí | Commit |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
+| 1 | Si «Días de plazo» en Config queda vacío o con texto, `Number()` da 0 o `NaN`: con 0 se rechaza todo y con `NaN` la comparación `dias > plazo` siempre es falsa y se aprueba todo | `flujo/Codigo.gs` línea 145 | Si el plazo no es un número mayor que 0, se lanza un error y la solicitud queda como «Error» | [6f69093](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/6f69093735159be803a9486a9442888866888ba4) |
+| 2 | Si la fecha de entrega del pedido es futura (pedido aún no entregado o fecha mal capturada), los días salen negativos y la devolución se aprueba | `flujo/Codigo.gs` línea 150 | Si los días son negativos se rechaza con «El pedido todavía no se entrega» | [b7bbf49](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/b7bbf491d9e686b22fb3460b55cba685e1254ec1) |
+| 3 | El folio de devolución solo usaba fecha y hora: dos solicitudes en el mismo segundo tendrían el mismo folio | `flujo/Codigo.gs` línea 78 | Se le agrega el folio del pedido: `DEV-aaaaMMdd-HHmmss-TL-1003` (probado en T17) | [cf5e8bd](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/cf5e8bd0cd00646c2b57d49d2765ffe9ae2635eb) |
+| 4 | Cuando una solicitud daba «Error», el cliente no recibía nada y el encargado no se enteraba hasta revisar la hoja | `flujo/Codigo.gs` línea 91 | Nueva función `avisarError`: manda correo al encargado con el folio y el error (probado en T18) | [17e2d6f](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/17e2d6f5aef5b7dba6304fc99eb5789936a207a3) |
+| 5 | En el reporte semanal, un renglón de Solicitudes con la fecha vacía o escrita a mano hacía que `aFecha` lanzara error y no se mandaba el reporte completo | `flujo/Codigo.gs` línea 226 | Solo se cuentan renglones cuya fecha es una fecha real; los demás se saltan | [ccc53ba](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/ccc53ba08562be6b951ef68a9fe4ac74d5e99c2c) |

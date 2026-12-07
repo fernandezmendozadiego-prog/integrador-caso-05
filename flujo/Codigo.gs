@@ -222,7 +222,8 @@ function enviarReporteSemanal() {
   const desde = new Date(Date.now() - 7 * UN_DIA_MS);
 
   const semana = leerTabla(libro, HOJA_SOLICITUDES).filter(function (f) {
-    return aFecha(f['Fecha de solicitud']) >= desde;
+    // Un renglón sin fecha válida se salta en lugar de detener todo el reporte
+    return f['Fecha de solicitud'] instanceof Date && f['Fecha de solicitud'] >= desde;
   });
 
   const porResultado = {};

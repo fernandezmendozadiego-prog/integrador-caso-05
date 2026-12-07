@@ -6,4 +6,4 @@
 
 **Caso 05:** Diego Fernández Mendoza
 
-**Video:** (pendiente)
+**Video:** [Teline · demostración del proceso corriendo solo (1 min 30 s)](https://drive.google.com/file/d/1hmJF0me3iQA47N9Mx4AtqSy0tkHo_D5K/view?usp=sharing)

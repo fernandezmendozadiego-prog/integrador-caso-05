@@ -8,6 +8,8 @@
 
 **Video:** [Teline · demostración del proceso corriendo solo (1 min 30 s)](https://drive.google.com/file/d/1hmJF0me3iQA47N9Mx4AtqSy0tkHo_D5K/view?usp=sharing)
 
+**Tablero:** [Teline · Caso 05](https://github.com/users/fernandezmendozadiego-prog/projects/4) (columnas Por hacer, En proceso y Hecho; campo Sprint: Sprint 1 · Revisión 1, Sprint 2 · Revisión 2, Sprint 3 · Entrega)
+
 ## Dictamen del proyecto anterior
 
 | Dato | Valor |

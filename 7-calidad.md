@@ -19,11 +19,22 @@ Hechas el 6 de diciembre de 2026 enviando el formulario real y revisando la hoja
 | T11 | RNF3 | Correo mal escrito: «correo-sin-arroba» | Queda como «Error» y no se detiene | «Error: El correo electrónico no es válido» y la T12 se procesó normal | Sí |
 | T12 | RF4, RF7 | TL-1006 · P010 (marcado «No») | Rechazo y correo con el motivo | Rechazada «Producto sin devolución», correo recibido | Sí |
 | T13 | RF7 | Las 7 solicitudes rechazadas | Cada una recibe correo con su motivo | 7 correos «Tu solicitud de devolución fue rechazada», uno por cada pedido rechazado (T2–T5, T7, T8, T12) | Sí |
-| T14 | RF8 | Se corrió `enviarReporteSemanal` a mano | Totales iguales a la hoja | Correo: 13 recibidas, 4 aprobadas, 7 rechazadas, 1 con error, rechazos por motivo; coincide con la hoja | Sí |
+| T14 | RF8 (a mano) | Se corrió `enviarReporteSemanal` a mano desde el editor (tipo «Editor») | Totales iguales a la hoja | Correo: 13 recibidas, 4 aprobadas, 7 rechazadas, 1 con error. **La suma daba 12, no 13:** el renglón que faltaba es una prueba del primer prototipo (1 dic, TL-1003 · P006) con resultado «Recibida», que el reporte contaba como recibida pero en ninguna categoría. Corregido: ahora el reporte también muestra «Otro resultado» (ver T24) | Sí, después de la corrección |
 | T15 | RNF2 | Hora del formulario contra hora del correo | 2 minutos o menos | Todos los correos llegaron en el mismo minuto del envío | Sí |
-| T16 | RNF1 | Enviar el formulario desde el celular con la computadora apagada | Se procesa completo | Computadora en suspensión de 11:24 a 11:27 p. m. (registro de Windows). Desde el celular se envió TL-1001 · P007 a las 11:25 p. m. y a las 11:25 p. m. llegó al celular el correo «Tu solicitud de devolución fue rechazada» con su motivo (grabado en video) | Sí |
+| T16 | RNF1 | Enviar el formulario desde el celular con la computadora apagada | Se procesa completo | Computadora en suspensión de 11:24 a 11:27 p. m. (registro de Windows). Desde el celular se envió TL-1001 · P007 a las 11:25 p. m. y a las 11:25 p. m. llegó al celular el correo «Tu solicitud de devolución fue rechazada» con su motivo (grabado en video). **Pendiente:** el docente pide repetirla con la computadora apagada por completo y que se vea en el video | Parcial |
 | T17 | RF6 (después de la revisión 3) | TL-1003 · P003 · sin usar | Folio de devolución con el folio del pedido | Aprobada, folio DEV-20261206-225614-TL-1003 | Sí |
 | T18 | RNF3 (después de la revisión 4) | TL-1002 · correo «correo-sin-arroba» | «Error» en la hoja y aviso al encargado | «Error» registrado y llegó el correo «Teline · Solicitud con error» al encargado | Sí |
+
+### Pruebas agregadas después de las observaciones del docente (10 de diciembre de 2026)
+
+| # | Requisito / hallazgo | Datos enviados | Resultado esperado | Resultado obtenido | ¿Pasa? |
+|---|---|---|---|---|---|
+| T19 | RF1 | Se contaron las respuestas del formulario contra los renglones de Solicitudes desde el 6 de diciembre (código final) | Cada respuesta tiene su renglón | 26 respuestas y 26 renglones. Las 2 respuestas del 1 de diciembre son del primer prototipo, antes de la versión final del código | Sí |
+| T20 | RF6 · H4 | Dos solicitudes iguales TL-1003 · P003 enviadas al mismo tiempo | Dos folios distintos | DEV-20261210-175802-TL-1003-4E54 y DEV-20261210-175803-TL-1003-451C, ambas registradas 17:58:03 | Sí |
+| T21 | RF3 · H2 · RNF3 | Config «Días de plazo» cambiado a 31; luego TL-1003 · P003 (que sí se aprobaría) | «Error», no se aprueba ni se rechaza, y aviso al encargado | «Error: Config: «Días de plazo» debe ser 30 y dice «31»» y llegó el correo «Teline · Solicitud con error» | Sí |
+| T22 | RNF3 · H6 | Config regresado a 30; la misma solicitud otra vez | Se procesa normal, el error anterior no la afecta | Aprobada «Dentro de plazo (12 días)», DEV-20261210-180015-TL-1003-629B | Sí |
+| T23 | H3 | Función `probarReglas` en el editor de Apps Script (31/11/2026, 30/02/2026, Date inválido, texto, fechas válidas, bisiesto, 30 y 31 días, entrega futura) | Las 10 pasan | «10 de 10 pruebas pasaron» (registro de ejecución, 10 dic 2026 5:56 p. m.) | Sí |
+| T24 | RF8 · H1 | Ninguno: se esperó al lunes | El reporte llega solo por el activador | Activador `enviarReporteSemanal` «basado en el tiempo» instalado; ejecución del **7 dic 2026 8:33:06 a. m.**, tipo **Basada en el tiempo**, Completada; llegó el correo con 22 recibidas, 7 aprobadas, 12 rechazadas y 2 con error. Faltaba 1 por el renglón «Recibida» de T14; con la corrección, el reporte lo muestra como «Otro resultado» (probado con datos de ejemplo) | Sí |
 
 ## Indicadores: antes y después
 
@@ -35,12 +46,54 @@ Hechas el 6 de diciembre de 2026 enviando el formulario real y revisando la hoja
 | Indicador | Cómo se mide | Antes (a mano) | Después (automático) | Mejora |
 |---|---|---|---|---|
 | Tiempo por solicitud | Del envío del formulario a la respuesta al cliente | ≈ 12 min (estimado, Misión 2) | 4.2 s de proceso en promedio (20 ejecuciones, de 2.2 s a 7.1 s); el correo llegó en el mismo minuto del envío en todas | De minutos a segundos |
-| Errores | Solicitudes resueltas con el resultado equivocado | No medido (caso ficticio) | 0 de 18 pruebas ejecutadas (T1–T18) | — |
+| Errores | Solicitudes resueltas con el resultado equivocado | No medido (caso ficticio) | 0 resultados equivocados en las pruebas T1–T24. Ojo: son pruebas, no una tasa de errores comparable con el «antes» | — |
 | **Propio:** trabajo del encargado por semana | Tiempo que el encargado dedica a devoluciones | ≈ 9 h (estimado, Misión 2: 40 × 12 min + 1 h de reporte) | Solo revisa las solicitudes marcadas «Error» (le llega aviso) y lee el reporte del lunes; no medido | Ya no atiende cada solicitud a mano |
 
-## Revisión de código
+### Medición manual con otro equipo (pendiente)
 
-**Revisó:** revisión hecha con apoyo de IA (Claude, de Anthropic), declarada. Cada hallazgo se corrigió en Apps Script y se subió como un commit aparte. · **Fecha:** 6 de diciembre de 2026
+El docente pidió medir el «antes» de verdad. Procedimiento:
+
+1. Se toman **5 solicitudes** de la hoja (las mismas para antes y después).
+2. Yo las resuelvo **a mano** como lo haría el encargado: buscar el pedido, revisar plazo, producto y estado, contestar por correo, hacer la guía y anotar en la hoja. **Otro equipo cronometra** cada una y anota si el resultado fue correcto.
+3. Las mismas 5 se envían por el formulario y se mide con la pestaña Ejecuciones y la hora del correo.
+
+| Solicitud | A mano (min:s) | ¿Correcta a mano? | Automático (s) | ¿Correcta automático? |
+|---|---|---|---|---|
+| 1 | _pendiente_ | | | |
+| 2 | _pendiente_ | | | |
+| 3 | _pendiente_ | | | |
+| 4 | _pendiente_ | | | |
+| 5 | _pendiente_ | | | |
+| **Promedio / errores** | | | | |
+
+**Cronometró:** _nombre del compañero y su equipo_ · **Fecha:** _pendiente_
+
+## Revisión de código con otro equipo (pendiente)
+
+**Revisó:** _nombre del compañero y su equipo_ · **Fecha:** _pendiente_
+
+| # | Aspecto de la guía | Qué encontró | Archivo y línea | Commit de la corrección |
+|---|---|---|---|---|
+| 1 | | | | |
+| 2 | | | | |
+| 3 | | | | |
+| 4 | | | | |
+| 5 | | | | |
+
+## Correcciones por las observaciones del docente (8 de diciembre de 2026)
+
+| Hallazgo | Qué se corrigió | Dónde | Prueba | Commit |
+|---|---|---|---|---|
+| H1 · Reporte semanal no acreditado | Se documentó el activador instalado y la ejecución automática del lunes 7 de diciembre; el reporte ahora muestra «Otro resultado» para que la suma cuadre | `flujo/Codigo.gs` `enviarReporteSemanal`; [6-flujo.md](6-flujo.md) | T14, T24 | [b2aed37](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/b2aed37686344ff0b9fb296249514bafdd4fc8f2) |
+| H2 · Plazo configurable | El plazo de Config debe ser exactamente 30 (`PLAZO_DEL_CASO`); 31, 30.5, vacío o texto dan «Error» | `flujo/Codigo.gs` `decidir` | T21 | [b2aed37](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/b2aed37686344ff0b9fb296249514bafdd4fc8f2) |
+| H3 · Fechas inválidas | `aFecha` revisa que día, mes y año existan (`fechaExacta`) y rechaza `Date` inválidos | `flujo/Codigo.gs` `aFecha`, `fechaExacta` | T23 | [b2aed37](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/b2aed37686344ff0b9fb296249514bafdd4fc8f2) |
+| H4 · Folio no siempre único | El folio lleva al final 4 caracteres de un UUID y se revisa contra los folios de la hoja | `flujo/Codigo.gs` `crearFolioDevolucion` | T20 | [b2aed37](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/b2aed37686344ff0b9fb296249514bafdd4fc8f2) |
+| H5 · Exportación y versiones | Sincronización con clasp 3.4.1 y `.gitignore` que deja fuera `.clasp.json` y `.clasprc.json` | [5-herramientas.md](5-herramientas.md), [.gitignore](.gitignore) | `clasp push` subió `Codigo.gs` y `appsscript.json` | commit «Misiones 3, 5, 6 y 7: observaciones del docente» |
+| H6 · Cobertura de errores | Abrir la hoja ya está dentro del `try`; si no se puede registrar ni avisar, la ejecución se marca fallida y Apps Script avisa al dueño | `flujo/Codigo.gs` `alEnviarFormulario`, `avisarError` | T21, T22 | [b2aed37](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/b2aed37686344ff0b9fb296249514bafdd4fc8f2) |
+
+## Revisión previa con apoyo de IA
+
+Antes de la entrega se hizo una revisión con apoyo de IA (Claude, de Anthropic). **No sustituye la revisión con otro equipo**; se deja como registro de las correcciones que ya se habían hecho. · **Fecha:** 6 de diciembre de 2026
 
 | # | Qué encontró | Archivo y línea | Cómo lo corregí | Commit |
 |---|---|---|---|---|

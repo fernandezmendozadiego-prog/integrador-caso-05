@@ -1,0 +1,14 @@
+# clasp: enlace local al proyecto de Apps Script y credenciales de inicio de sesión.
+# No se suben: .clasp.json trae el ID del proyecto y .clasprc.json trae los tokens de Google.
+.clasp.json
+.clasprc.json
+**/.clasp.json
+**/.clasprc.json
+
+# Node (si se instala algo localmente)
+node_modules/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini

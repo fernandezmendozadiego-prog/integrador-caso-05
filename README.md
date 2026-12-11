@@ -7,3 +7,13 @@
 **Caso 05:** Diego Fernández Mendoza
 
 **Video:** [Teline · demostración del proceso corriendo solo (1 min 30 s)](https://drive.google.com/file/d/1hmJF0me3iQA47N9Mx4AtqSy0tkHo_D5K/view?usp=sharing)
+
+## Dictamen del proyecto anterior
+
+| Dato | Valor |
+|---|---|
+| Proyecto | AsesoraBot (Andamio Digital) · Diego Fernández Mendoza |
+| Revisó | Kevin Alexander Peña Ontiveros (ISC · Grupo A) |
+| Fecha de la revisión | 27 de noviembre de 2026 |
+| Dictamen | **APROBADO** |
+| Documento | [Observaciones_Proyecto_AsesoraBot_Dictamen.pdf](evidencias/Observaciones_Proyecto_AsesoraBot_Dictamen.pdf) |

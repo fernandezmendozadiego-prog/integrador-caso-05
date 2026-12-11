@@ -18,6 +18,9 @@ const HOJA_CONFIG = 'Config';
 // Estados de la prenda con los que sí se acepta la devolución
 const ESTADOS_ACEPTADOS = ['SIN USAR Y CON ETIQUETAS', 'DEFECTO DE FABRICA'];
 
+// Plazo de devolución del caso 05: la pestaña Config debe decir exactamente esto
+const PLAZO_DEL_CASO = 30;
+
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 
 /* ───────────── Configuración (se corre una sola vez, a mano) ───────────── */
@@ -64,40 +67,72 @@ function programarReporte() {
  * como «Error» y las siguientes se siguen procesando (RNF3).
  */
 function alEnviarFormulario(e) {
-  const libro = abrirLibro();
-  const hoja = libro.getSheetByName(HOJA_SOLICITUDES);
+  let libro = null;
+  let hoja = null;
   let solicitud = { fecha: new Date(), folio: '', codigo: '', correo: '', motivo: '', estado: '' };
 
   try {
+    // Abrir la hoja también va dentro del try: si falla, igual se avisa (RNF3)
+    libro = abrirLibro();
+    hoja = libro.getSheetByName(HOJA_SOLICITUDES);
+    if (!hoja) throw new Error('No existe la pestaña «' + HOJA_SOLICITUDES + '»');
+
     solicitud = leerSolicitud(e);
     const config = leerConfig(libro);
     const decision = decidir(solicitud, libro, config);
 
     let folioDevolucion = '';
     if (decision.aprobada) {
-      folioDevolucion = 'DEV-' + Utilities.formatDate(solicitud.fecha, 'America/Mexico_City', 'yyyyMMdd-HHmmss') + '-' + solicitud.folio;
+      folioDevolucion = crearFolioDevolucion(solicitud, hoja);
       enviarGuia(solicitud, decision, folioDevolucion, config);
     } else {
       enviarRechazo(solicitud, decision.motivo);
     }
     registrar(hoja, solicitud, decision.aprobada ? 'Aprobada' : 'Rechazada', decision.motivo, folioDevolucion);
   } catch (error) {
-    registrar(hoja, solicitud, 'Error', error.message, '');
+    // Se intenta registrar el error; si ni eso se puede, el aviso al encargado sale de todos modos
+    try {
+      if (hoja) registrar(hoja, solicitud, 'Error', error.message, '');
+    } catch (errorAlRegistrar) {
+      error = new Error(error.message + ' (y no se pudo registrar en la hoja: ' + errorAlRegistrar.message + ')');
+    }
     avisarError(libro, solicitud, error);
   }
 }
 
-/** Si una solicitud falla, le avisa al encargado para que la revise a mano (RNF3). */
+/**
+ * Folio único de devolución: DEV-fecha-hora-pedido-código al azar.
+ * El código al azar sale de un UUID, y si por casualidad ya existe en la hoja
+ * se genera otro; así dos solicitudes del mismo pedido en el mismo segundo
+ * nunca comparten folio.
+ */
+function crearFolioDevolucion(solicitud, hoja) {
+  const usados = hoja.getRange(1, 9, hoja.getLastRow(), 1).getValues().map(function (r) { return String(r[0]); });
+  const base = 'DEV-' + Utilities.formatDate(solicitud.fecha, 'America/Mexico_City', 'yyyyMMdd-HHmmss') + '-' + solicitud.folio;
+  let folio;
+  do {
+    folio = base + '-' + Utilities.getUuid().substring(0, 4).toUpperCase();
+  } while (usados.indexOf(folio) !== -1);
+  return folio;
+}
+
+/**
+ * Si una solicitud falla, le avisa al encargado para que la revise a mano (RNF3).
+ * Si ni siquiera se puede leer su correo (porque no abrió la hoja), la ejecución
+ * se marca como fallida: Apps Script le manda al dueño del script su correo de
+ * «ejecuciones con error» y el detalle queda en la pestaña Ejecuciones.
+ * Como cada envío del formulario es una ejecución aparte, las solicitudes
+ * siguientes no se afectan.
+ */
 function avisarError(libro, s, error) {
+  const detalle = 'No se pudo procesar la solicitud del pedido ' + s.folio + ' (producto ' + s.codigo +
+    ', correo ' + s.correo + ').\n\nError: ' + error.message +
+    '\n\nRevísala a mano en la pestaña Solicitudes.';
   try {
-    const config = leerConfig(libro);
-    GmailApp.sendEmail(config['Correo del encargado'],
-      'Teline · Solicitud con error',
-      'No se pudo procesar la solicitud del pedido ' + s.folio + ' (producto ' + s.codigo +
-      ', correo ' + s.correo + ').\n\nError: ' + error.message +
-      '\n\nRevísala a mano en la pestaña Solicitudes.');
+    GmailApp.sendEmail(leerConfig(libro)['Correo del encargado'], 'Teline · Solicitud con error', detalle);
   } catch (e) {
-    // Si tampoco se puede mandar el aviso, la solicitud ya quedó registrada como «Error».
+    console.error(detalle);
+    throw new Error('Teline · Solicitud con error y sin poder avisar al encargado: ' + error.message);
   }
 }
 
@@ -141,9 +176,9 @@ function decidir(solicitud, libro, config) {
   }
 
   const plazo = Number(config['Días de plazo']);
-  // Si el plazo de Config está vacío o no es número, se marca como error en vez de aprobar o rechazar todo
-  if (!(plazo > 0)) {
-    throw new Error('Config: «Días de plazo» no es un número válido');
+  // El caso 05 fija 30 días: si Config dice otra cosa (vacío, 31, 30.5, texto), es error y no se decide nada
+  if (plazo !== PLAZO_DEL_CASO) {
+    throw new Error('Config: «Días de plazo» debe ser ' + PLAZO_DEL_CASO + ' y dice «' + config['Días de plazo'] + '»');
   }
   const dias = diasEntre(aFecha(pedido['Fecha de entrega']), solicitud.fecha);
   // Una fecha de entrega futura daría días negativos y se aprobaría por error
@@ -240,7 +275,15 @@ function enviarReporteSemanal() {
     'Solicitudes recibidas: ' + semana.length + '\n' +
     'Aprobadas: ' + (porResultado['Aprobada'] || 0) + '\n' +
     'Rechazadas: ' + (porResultado['Rechazada'] || 0) + '\n' +
-    'Con error: ' + (porResultado['Error'] || 0) + '\n\nRechazos por motivo:\n';
+    'Con error: ' + (porResultado['Error'] || 0) + '\n';
+  // Cualquier otro resultado (p. ej. un renglón viejo que dice «Recibida») también se muestra,
+  // para que la suma de las categorías siempre dé el total de recibidas
+  Object.keys(porResultado).forEach(function (r) {
+    if (['Aprobada', 'Rechazada', 'Error'].indexOf(r) === -1) {
+      texto += 'Otro resultado («' + (r || 'vacío') + '»): ' + porResultado[r] + '\n';
+    }
+  });
+  texto += '\nRechazos por motivo:\n';
   Object.keys(porMotivo).forEach(function (m) {
     texto += '  · ' + m + ': ' + porMotivo[m] + '\n';
   });
@@ -285,15 +328,64 @@ function normalizar(texto) {
   return String(texto).trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-/** Acepta una fecha de la hoja o un texto como 20/11/2026 o 2026-11-20. */
+/**
+ * Acepta una fecha de la hoja o un texto como 20/11/2026 o 2026-11-20.
+ * Rechaza fechas imposibles como 31/11/2026: JavaScript las «corrige» solo
+ * (las convierte en 1/12/2026), así que se revisa que día, mes y año no cambien.
+ */
 function aFecha(valor) {
-  if (valor instanceof Date) return valor;
+  if (valor instanceof Date) {
+    if (isNaN(valor.getTime())) throw new Error('Fecha de entrega no válida');
+    return valor;
+  }
   const texto = String(valor).trim();
   const dma = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (dma) return new Date(Number(dma[3]), Number(dma[2]) - 1, Number(dma[1]));
+  if (dma) return fechaExacta(Number(dma[3]), Number(dma[2]), Number(dma[1]), texto);
   const amd = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (amd) return new Date(Number(amd[1]), Number(amd[2]) - 1, Number(amd[3]));
+  if (amd) return fechaExacta(Number(amd[1]), Number(amd[2]), Number(amd[3]), texto);
   throw new Error('Fecha de entrega no válida: ' + texto);
+}
+
+/** Arma la fecha y comprueba que exista de verdad en el calendario. */
+function fechaExacta(anio, mes, dia, texto) {
+  const fecha = new Date(anio, mes - 1, dia);
+  if (fecha.getFullYear() !== anio || fecha.getMonth() !== mes - 1 || fecha.getDate() !== dia) {
+    throw new Error('Fecha de entrega imposible: ' + texto);
+  }
+  return fecha;
+}
+
+/* ───────────── Pruebas que se pueden repetir ───────────── */
+
+/**
+ * Se corre a mano desde el editor (Ejecutar → probarReglas). No manda correos
+ * ni escribe en la hoja: solo revisa las funciones de fechas y la regla de
+ * días, y escribe en el registro cuántas pruebas pasaron.
+ */
+function probarReglas() {
+  const casos = [
+    ['31/11/2026 es fecha imposible', function () { return lanzaError(function () { aFecha('31/11/2026'); }); }],
+    ['30/02/2026 es fecha imposible', function () { return lanzaError(function () { aFecha('30/02/2026'); }); }],
+    ['Date inválido se rechaza', function () { return lanzaError(function () { aFecha(new Date('xyz')); }); }],
+    ['Texto sin formato se rechaza', function () { return lanzaError(function () { aFecha('ayer'); }); }],
+    ['30/11/2026 es válida', function () { return aFecha('30/11/2026').getDate() === 30; }],
+    ['2026-11-20 es válida', function () { return aFecha('2026-11-20').getMonth() === 10; }],
+    ['29/02/2028 (bisiesto) es válida', function () { return aFecha('29/02/2028').getDate() === 29; }],
+    ['Entrega 6/11 y solicitud 6/12 = 30 días', function () { return diasEntre(new Date(2026, 10, 6), new Date(2026, 11, 6, 22, 0)) === 30; }],
+    ['Entrega 5/11 y solicitud 6/12 = 31 días', function () { return diasEntre(new Date(2026, 10, 5), new Date(2026, 11, 6, 8, 0)) === 31; }],
+    ['Entrega futura da días negativos', function () { return diasEntre(new Date(2026, 11, 10), new Date(2026, 11, 6)) < 0; }]
+  ];
+  let pasaron = 0;
+  casos.forEach(function (c) {
+    const ok = c[1]();
+    if (ok) pasaron++;
+    Logger.log((ok ? 'PASA   ' : 'FALLA  ') + c[0]);
+  });
+  Logger.log(pasaron + ' de ' + casos.length + ' pruebas pasaron');
+}
+
+function lanzaError(fn) {
+  try { fn(); return false; } catch (e) { return true; }
 }
 
 /** Días completos de calendario entre dos fechas (sin contar la hora). */

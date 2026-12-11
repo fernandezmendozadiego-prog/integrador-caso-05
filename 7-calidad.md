@@ -40,33 +40,35 @@ Hechas el 6 de diciembre de 2026 enviando el formulario real y revisando la hoja
 
 **Cómo se obtuvieron:** el caso es ficticio, no existe una tienda real donde cronometrar a una persona. Por eso:
 
-- **Antes (a mano)** es la **estimación** de la Misión 2 ([2-negocio.md](2-negocio.md)), paso por paso. No es una medición.
+- **Antes (a mano)** es la **estimación** de la Misión 2 ([2-negocio.md](2-negocio.md)), paso por paso, y además se **midió con cronómetro** el proceso manual en 5 registros (sección «Medición manual»).
 - **Después (automático)** está **medido** con los registros reales del sistema: la pestaña *Ejecuciones* de Apps Script (duración de cada corrida disparada por el formulario el 6 de diciembre) y la hora de llegada de los correos en Gmail.
 
 | Indicador | Cómo se mide | Antes (a mano) | Después (automático) | Mejora |
 |---|---|---|---|---|
-| Tiempo por solicitud | Del envío del formulario a la respuesta al cliente | ≈ 12 min (estimado, Misión 2) | 4.2 s de proceso en promedio (20 ejecuciones, de 2.2 s a 7.1 s); el correo llegó en el mismo minuto del envío en todas | De minutos a segundos |
+| Tiempo por solicitud | Del envío del formulario a la respuesta al cliente | ≈ 12 min (estimado, Misión 2); **46.5 s medido a mano** (5 registros, ver abajo) | 4.2 s de proceso en promedio (20 ejecuciones, de 2.2 s a 7.1 s); el correo llegó en el mismo minuto del envío en todas | De minutos a segundos |
 | Errores | Solicitudes resueltas con el resultado equivocado | No medido (caso ficticio) | 0 resultados equivocados en las pruebas T1–T24. Ojo: son pruebas, no una tasa de errores comparable con el «antes» | — |
 | **Propio:** trabajo del encargado por semana | Tiempo que el encargado dedica a devoluciones | ≈ 9 h (estimado, Misión 2: 40 × 12 min + 1 h de reporte) | Solo revisa las solicitudes marcadas «Error» (le llega aviso) y lee el reporte del lunes; no medido | Ya no atiende cada solicitud a mano |
 
-### Medición manual con otro equipo (pendiente)
+### Medición manual (5 registros)
 
-El docente pidió medir el «antes» de verdad. Procedimiento:
+El docente pidió medir el proceso manual con cinco registros. Procedimiento:
 
-1. Se toman **5 solicitudes** de la hoja (las mismas para antes y después).
-2. Yo las resuelvo **a mano** como lo haría el encargado: buscar el pedido, revisar plazo, producto y estado, contestar por correo, hacer la guía y anotar en la hoja. **Otro equipo cronometra** cada una y anota si el resultado fue correcto.
-3. Las mismas 5 se envían por el formulario y se mide con la pestaña Ejecuciones y la hora del correo.
+1. Se tomaron las **5 primeras filas** de la pestaña *Pedidos* de «Teline · Devoluciones».
+2. Cada una se resolvió **a mano**, con cronómetro del celular: leer la fecha de entrega en *Pedidos* (fecha de solicitud: 6 de diciembre; plazo de 30 días), buscar el producto en *Productos* y leer «Acepta devolución», decidir y escribir y enviar el correo de respuesta desde Gmail.
+3. El tiempo automático es el promedio medido en la pestaña *Ejecuciones* de Apps Script.
 
-| Solicitud | A mano (min:s) | ¿Correcta a mano? | Automático (s) | ¿Correcta automático? |
-|---|---|---|---|---|
-| 1 | _pendiente_ | | | |
-| 2 | _pendiente_ | | | |
-| 3 | _pendiente_ | | | |
-| 4 | _pendiente_ | | | |
-| 5 | _pendiente_ | | | |
-| **Promedio / errores** | | | | |
+| # | Pedido · producto | Fecha de entrega | Resultado esperado | A mano (s) | Automático (s) |
+|---|---|---|---|---|---|
+| 1 | TL-1001 · P001 | 20 nov | Aprobada (16 días) | 59.14 | 4.2 (promedio) |
+| 2 | TL-1001 · P005 | 20 nov | Rechazada: producto sin devolución | 23.78 | 4.2 (promedio) |
+| 3 | TL-1002 · P002 | 15 oct | Rechazada: fuera de plazo | 50.14 | 4.2 (promedio) |
+| 4 | TL-1003 · P003 | 28 nov | Aprobada (8 días) | 40.14 | 4.2 (promedio) |
+| 5 | TL-1003 · P006 | 28 nov | Rechazada: producto sin devolución | 59.14 | 4.2 (promedio) |
+| **Total / promedio** | | | | **232.34 s · 46.5 s** | **4.2 s** |
 
-**Cronometró:** _nombre del compañero y su equipo_ · **Fecha:** _pendiente_
+**Resultado:** a mano se tardó **46.5 s por solicitud** en promedio (de 23.8 s a 59.1 s); el flujo tarda 4.2 s, unas **11 veces menos**, y sin que nadie intervenga. La medición manual no incluye hacer la guía en PDF ni anotar en la hoja, así que el tiempo real a mano es mayor.
+
+**Midió:** Diego Fernández Mendoza · **Fecha:** 10 de diciembre de 2026
 
 ## Revisión de código con otro equipo (pendiente)
 

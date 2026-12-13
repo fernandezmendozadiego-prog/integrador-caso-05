@@ -90,7 +90,7 @@ Las líneas son las de la versión que revisó, antes de las correcciones.
 
 ### Pruebas de estas correcciones (13 de diciembre de 2026)
 
-Se corrió el mismo `Codigo.gs` en la computadora con Node.js 24, con la hoja, el correo y Drive simulados. No son envíos reales del formulario.
+T25 a T29 se corrieron con el mismo `Codigo.gs` en la computadora con Node.js 24, con la hoja, el correo y Drive simulados. T30 es un envío real del formulario.
 
 | # | Qué se probó | Resultado obtenido | ¿Pasa? |
 |---|---|---|---|
@@ -99,6 +99,7 @@ Se corrió el mismo `Codigo.gs` en la computadora con Node.js 24, con la hoja, e
 | T27 | Rechazada y con «Error» primero, y después una correcta del mismo producto | La correcta se aprueba: solo estorba una «Aprobada» anterior | Sí |
 | T28 | Estado de la prenda que no existe en la lista | «Error», no «Prenda usada o dañada» | Sí |
 | T29 | Reporte semanal normal, sin la pestaña Solicitudes y sin correo del encargado | Normal: llega. Sin pestaña: aviso al encargado y ejecución fallida. Sin correo: ejecución fallida | Sí |
+| T30 | **Envío real del formulario:** TL-1001 · P001 · sin usar, que ya tenía una devolución aprobada | Renglón del 13 de diciembre, 3:51:21 p. m.: «Rechazada: Devolución ya solicitada», sin folio | Sí |
 
 La prueba T20 (dos solicitudes iguales, las dos aprobadas) es anterior a este cambio; ahora la segunda se rechaza.
 

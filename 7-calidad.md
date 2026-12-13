@@ -72,7 +72,7 @@ El docente pidió medir el proceso manual con cinco registros. Procedimiento:
 
 ## Revisión de código con otro equipo
 
-**Revisó:** Javi Aram (compañero del grupo) · **Archivo:** `flujo/Codigo.gs` · **Recibida por Telegram y atendida:** 13 de diciembre de 2026
+**Revisó:** Javier Aram Ortega Cortez · **Equipo:** caso 20 (Javier Aram Ortega Cortez y Yordi Hernández Coronado) · **Archivo:** `flujo/Codigo.gs` · **Recibida por Telegram y atendida:** 13 de diciembre de 2026
 
 **Opinión general:** «En general está muy bien: ordenado, bien comentado, cada solicitud va en su propio try/catch, validas fechas imposibles, el ID de la hoja está en Propiedades del script y no hay contraseñas en el código.»
 

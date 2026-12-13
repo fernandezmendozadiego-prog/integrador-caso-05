@@ -13,8 +13,10 @@ flowchart TD
     E -- No --> R3["Rechazo: fuera de plazo"]
     E -- Sí --> F{"6. ¿Sin usar con etiquetas<br/>o defecto de fábrica?"}
     F -- No --> R4["Rechazo: prenda usada o dañada"]
-    F -- Sí --> G["7. Generar guía en PDF<br/>y mandarla por correo"]
-    R1 & R2 & R3 & R4 --> H["8. Mandar al cliente<br/>el motivo del rechazo"]
+    F -- Sí --> K{"¿Ese producto ya tiene<br/>una devolución aprobada?"}
+    K -- Sí --> R5["Rechazo: devolución ya solicitada"]
+    K -- No --> G["7. Generar guía en PDF<br/>y mandarla por correo"]
+    R1 & R2 & R3 & R4 & R5 --> H["8. Mandar al cliente<br/>el motivo del rechazo"]
     G --> I["9. Registrar en la hoja Solicitudes<br/>(Aprobada / Rechazada)"]
     H --> I
     B -. "si algo falla (hoja, Config, fecha, correo)" .-> X["9. Registrar como Error<br/>y avisar al encargado"]
@@ -50,12 +52,12 @@ Google corre los activadores semanales en algún minuto dentro de la hora elegid
 ## Cómo se prueba con datos nuevos
 
 1. Se pegan los pedidos y productos del docente en las pestañas **Pedidos** (Folio · Cliente · Código producto · Fecha de entrega) y **Productos** (Código · Producto · Categoría · Acepta devolución).
-2. Se envía el formulario y no se toca nada.
+2. Se envía el formulario y no se toca nada. Cada producto de un pedido se aprueba una sola vez: para repetir una prueba aprobada se usa otro pedido o se borra su renglón de **Solicitudes**.
 3. El resultado aparece en la pestaña **Solicitudes** y el cliente recibe el correo (con la guía en PDF si se aprobó).
 
 El código acepta fechas como fecha de la hoja, `20/11/2026` o `2026-11-20`, rechaza fechas imposibles como `31/11/2026`, y compara folios y códigos sin importar mayúsculas, espacios o acentos.
 
-Para revisar las reglas de fechas sin mandar correos: en el editor de Apps Script se elige `probarReglas` y se da **Ejecutar**; el registro dice cuántas de las 10 pruebas pasaron.
+Para revisar las fechas y las reglas sin mandar correos: en el editor de Apps Script se elige `probarReglas` y se da **Ejecutar**; el registro dice cuántas de las 22 pruebas pasaron.
 
 ## Video
 

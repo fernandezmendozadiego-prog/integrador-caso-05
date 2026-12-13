@@ -70,17 +70,37 @@ El docente pidió medir el proceso manual con cinco registros. Procedimiento:
 
 **Midió:** Diego Fernández Mendoza · **Fecha:** 10 de diciembre de 2026
 
-## Revisión de código con otro equipo (pendiente)
+## Revisión de código con otro equipo
 
-**Revisó:** _nombre del compañero y su equipo_ · **Fecha:** _pendiente_
+**Revisó:** Javi Aram (compañero del grupo) · **Archivo:** `flujo/Codigo.gs` · **Recibida por Telegram y atendida:** 13 de diciembre de 2026
 
-| # | Aspecto de la guía | Qué encontró | Archivo y línea | Commit de la corrección |
+**Opinión general:** «En general está muy bien: ordenado, bien comentado, cada solicitud va en su propio try/catch, validas fechas imposibles, el ID de la hoja está en Propiedades del script y no hay contraseñas en el código.»
+
+Las líneas son las de la versión que revisó, antes de las correcciones.
+
+| # | Qué encontró | Archivo y línea | Qué se hizo | Commit |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
+| 1 | La misma devolución se puede aprobar varias veces: dos envíos iguales dan dos guías con folios distintos | `flujo/Codigo.gs` 162–197 | **Corregido.** `decidir` busca en Solicitudes una «Aprobada» con el mismo folio y código, y rechaza con «Devolución ya solicitada». Las solicitudes pasan de una en una (`LockService`) para que dos envíos al mismo tiempo no se aprueben los dos | [a40c3f9](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/a40c3f922c0502b6a2af290325f91660ab65ac78) |
+| 2 | No se comprueba que quien pide sea el cliente: con el folio y el código, cualquiera recibe la guía | `flujo/Codigo.gs` 149, 210–215, 237 | **No corregido, queda como limitación conocida.** La pestaña Pedidos no trae el correo del cliente, así que no hay contra qué compararlo. Para una tienda real habría que agregar esa columna y mandar la guía solo a ese correo | — |
+| 3 | Los estados de la prenda están en dos lugares; si cambia el texto de una opción, todo se rechaza sin avisar | `flujo/Codigo.gs` 19, 44–45 | **Corregido.** Una sola lista, `ESTADOS_PRENDA`, para el formulario y la regla. Un estado desconocido ahora da «Error» y aviso al encargado | [a40c3f9](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/a40c3f922c0502b6a2af290325f91660ab65ac78) |
+| 4 | El plazo está repetido en el código y en Config; el «7 días» del correo está fijo | `flujo/Codigo.gs` 22, 178–181, 214 | **Corregido en parte.** Los 7 días son la constante `DIAS_PARA_ENVIAR` y el texto del formulario usa `PLAZO_DEL_CASO`. Config se conserva a propósito: comprobar que diga 30 es la corrección H2 que pidió el docente | [a40c3f9](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/a40c3f922c0502b6a2af290325f91660ab65ac78) |
+| 5 | El reporte semanal no tiene manejo de errores | `flujo/Codigo.gs` 254–292 | **Corregido.** `enviarReporteSemanal` tiene `try/catch`: avisa al encargado y marca la ejecución como fallida para que Apps Script avise al dueño | [a40c3f9](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/a40c3f922c0502b6a2af290325f91660ab65ac78) |
+| 6 | Las pruebas no cubren las reglas de `decidir` | `flujo/Codigo.gs` 365–385 | **Corregido.** `probarReglas` pasó de 10 a 22 casos, con datos de ejemplo en memoria (T25) | [a40c3f9](https://github.com/fernandezmendozadiego-prog/integrador-caso-05/commit/a40c3f922c0502b6a2af290325f91660ab65ac78) |
+| 7 | RNF1 seguía como «Parcial» aunque T16 ya se repitió con la computadora apagada | [3-requisitos.md](3-requisitos.md) 40 | **Corregido.** Cambió a «Cumple» | commit «Revisión de código de Javi: documentos» |
+
+### Pruebas de estas correcciones (13 de diciembre de 2026)
+
+Se corrió el mismo `Codigo.gs` en la computadora con Node.js 24, con la hoja, el correo y Drive simulados. No son envíos reales del formulario.
+
+| # | Qué se probó | Resultado obtenido | ¿Pasa? |
+|---|---|---|---|
+| T25 | `probarReglas`: fechas y las reglas de `decidir` | 22 de 22 pruebas pasaron | Sí |
+| T26 | Solicitud aprobada y luego otra igual | La primera «Aprobada» con guía; la segunda «Rechazada: Devolución ya solicitada», sin folio ni guía | Sí |
+| T27 | Rechazada y con «Error» primero, y después una correcta del mismo producto | La correcta se aprueba: solo estorba una «Aprobada» anterior | Sí |
+| T28 | Estado de la prenda que no existe en la lista | «Error», no «Prenda usada o dañada» | Sí |
+| T29 | Reporte semanal normal, sin la pestaña Solicitudes y sin correo del encargado | Normal: llega. Sin pestaña: aviso al encargado y ejecución fallida. Sin correo: ejecución fallida | Sí |
+
+La prueba T20 (dos solicitudes iguales, las dos aprobadas) es anterior a este cambio; ahora la segunda se rechaza.
 
 ## Correcciones por las observaciones del docente (8 de diciembre de 2026)
 

@@ -15,11 +15,22 @@ const HOJA_PEDIDOS = 'Pedidos';
 const HOJA_PRODUCTOS = 'Productos';
 const HOJA_CONFIG = 'Config';
 
-// Estados de la prenda con los que sí se acepta la devolución
-const ESTADOS_ACEPTADOS = ['SIN USAR Y CON ETIQUETAS', 'DEFECTO DE FABRICA'];
+// Estados de la prenda: de aquí salen las opciones del formulario y la regla de RF5
+const ESTADOS_PRENDA = [
+  { texto: 'Sin usar y con etiquetas', seAcepta: true },
+  { texto: 'Defecto de fábrica', seAcepta: true },
+  { texto: 'Usada', seAcepta: false },
+  { texto: 'Dañada', seAcepta: false }
+];
 
 // Plazo de devolución del caso 05: la pestaña Config debe decir exactamente esto
 const PLAZO_DEL_CASO = 30;
+
+// Días que tiene el cliente para enviar el paquete después de que se aprueba
+const DIAS_PARA_ENVIAR = 7;
+
+// Cuánto espera una solicitud a que termine la anterior antes de marcar «Error»
+const ESPERA_TURNO_MS = 30 * 1000;
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -33,7 +44,7 @@ function configurar() {
   const libro = abrirLibro();
 
   const form = FormApp.create('Teline · Solicitud de devolución');
-  form.setDescription('Tienes 30 días después de recibir tu pedido para pedir una devolución. ' +
+  form.setDescription('Tienes ' + PLAZO_DEL_CASO + ' días después de recibir tu pedido para pedir una devolución. ' +
     'Algunos productos no aceptan devolución.');
   form.addTextItem().setTitle('Folio del pedido').setHelpText('Ejemplo: TL-1001').setRequired(true);
   form.addTextItem().setTitle('Código del producto').setHelpText('Viene en tu ticket. Ejemplo: P001').setRequired(true);
@@ -42,7 +53,7 @@ function configurar() {
     .setChoiceValues(['No me quedó', 'No me gustó', 'Llegó un producto diferente', 'Otro'])
     .setRequired(true);
   form.addMultipleChoiceItem().setTitle('Estado de la prenda')
-    .setChoiceValues(['Sin usar y con etiquetas', 'Defecto de fábrica', 'Usada', 'Dañada'])
+    .setChoiceValues(ESTADOS_PRENDA.map(function (p) { return p.texto; }))
     .setRequired(true);
   form.setDestination(FormApp.DestinationType.SPREADSHEET, libro.getId());
 
@@ -69,6 +80,7 @@ function programarReporte() {
 function alEnviarFormulario(e) {
   let libro = null;
   let hoja = null;
+  const turno = LockService.getScriptLock();
   let solicitud = { fecha: new Date(), folio: '', codigo: '', correo: '', motivo: '', estado: '' };
 
   try {
@@ -79,6 +91,9 @@ function alEnviarFormulario(e) {
 
     solicitud = leerSolicitud(e);
     const config = leerConfig(libro);
+
+    // Una solicitud a la vez: si llegan dos iguales juntas, la segunda ya ve la primera registrada
+    turno.waitLock(ESPERA_TURNO_MS);
     const decision = decidir(solicitud, libro, config);
 
     let folioDevolucion = '';
@@ -89,6 +104,7 @@ function alEnviarFormulario(e) {
       enviarRechazo(solicitud, decision.motivo);
     }
     registrar(hoja, solicitud, decision.aprobada ? 'Aprobada' : 'Rechazada', decision.motivo, folioDevolucion);
+    SpreadsheetApp.flush();
   } catch (error) {
     // Se intenta registrar el error; si ni eso se puede, el aviso al encargado sale de todos modos
     try {
@@ -97,6 +113,8 @@ function alEnviarFormulario(e) {
       error = new Error(error.message + ' (y no se pudo registrar en la hoja: ' + errorAlRegistrar.message + ')');
     }
     avisarError(libro, solicitud, error);
+  } finally {
+    turno.releaseLock();
   }
 }
 
@@ -158,6 +176,7 @@ function leerSolicitud(e) {
  *   2. El producto acepta devolución — la restricción  (RF4)
  *   3. Está dentro del plazo de días                  (RF3)
  *   4. La prenda está sin usar o tiene defecto        (RF5)
+ *   5. Ese producto de ese pedido no tiene ya una guía (RF6)
  */
 function decidir(solicitud, libro, config) {
   const pedido = leerTabla(libro, HOJA_PEDIDOS).find(function (p) {
@@ -189,8 +208,21 @@ function decidir(solicitud, libro, config) {
     return { aprobada: false, motivo: 'Fuera de plazo (' + dias + ' días)' };
   }
 
-  if (ESTADOS_ACEPTADOS.indexOf(normalizar(solicitud.estado)) === -1) {
+  const estado = ESTADOS_PRENDA.find(function (p) {
+    return normalizar(p.texto) === normalizar(solicitud.estado);
+  });
+  // Si alguien cambia el texto de una opción en el formulario, es error y no un rechazo equivocado
+  if (!estado) throw new Error('Estado de la prenda desconocido: «' + solicitud.estado + '»');
+  if (!estado.seAcepta) {
     return { aprobada: false, motivo: 'Prenda usada o dañada' };
+  }
+
+  const yaAprobada = leerTabla(libro, HOJA_SOLICITUDES).some(function (f) {
+    return f['Resultado'] === 'Aprobada' && normalizar(f['Folio']) === solicitud.folio &&
+      normalizar(f['Código producto']) === solicitud.codigo;
+  });
+  if (yaAprobada) {
+    return { aprobada: false, motivo: 'Devolución ya solicitada' };
   }
 
   return { aprobada: true, motivo: 'Dentro de plazo (' + dias + ' días)', pedido: pedido, producto: producto };
@@ -211,7 +243,7 @@ function enviarGuia(s, decision, folioDevolucion, config) {
     'Teline · Tu devolución fue aprobada (' + folioDevolucion + ')',
     'Hola, ' + decision.pedido['Cliente'] + '. Tu devolución del producto «' + decision.producto['Producto'] +
     '» (pedido ' + s.folio + ') fue aprobada.\n\n' +
-    'Imprime la guía que viene adjunta, pégala en el paquete y envíalo a más tardar en 7 días.',
+    'Imprime la guía que viene adjunta, pégala en el paquete y envíalo a más tardar en ' + DIAS_PARA_ENVIAR + ' días.',
     { attachments: [pdf] });
 }
 
@@ -250,10 +282,34 @@ function crearGuiaPdf(s, decision, folioDevolucion, config) {
 
 /* ───────────── Reporte semanal (disparador por hora) ───────────── */
 
-/** Cada lunes: cuenta las solicitudes de los últimos 7 días y manda el resumen (RF8). */
+/**
+ * DISPARADOR. Cada lunes manda el resumen (RF8). Si algo falla, intenta avisarle
+ * al encargado y marca la ejecución como fallida, para que Apps Script también
+ * le avise al dueño del script.
+ */
 function enviarReporteSemanal() {
-  const libro = abrirLibro();
-  const config = leerConfig(libro);
+  let config = {};
+  try {
+    const libro = abrirLibro();
+    config = leerConfig(libro);
+    if (!config['Correo del encargado']) throw new Error('Config: falta «Correo del encargado»');
+    GmailApp.sendEmail(config['Correo del encargado'], 'Teline · Reporte semanal de devoluciones',
+      armarReporte(libro));
+  } catch (error) {
+    if (config['Correo del encargado']) {
+      try {
+        GmailApp.sendEmail(config['Correo del encargado'], 'Teline · El reporte semanal falló',
+          'No se pudo armar el reporte de esta semana.\n\nError: ' + error.message);
+      } catch (errorAlAvisar) {
+        console.error('Tampoco se pudo avisar al encargado: ' + errorAlAvisar.message);
+      }
+    }
+    throw new Error('Teline · Falló el reporte semanal: ' + error.message);
+  }
+}
+
+/** Cuenta las solicitudes de los últimos 7 días y arma el texto del reporte. */
+function armarReporte(libro) {
   const desde = new Date(Date.now() - 7 * UN_DIA_MS);
 
   const semana = leerTabla(libro, HOJA_SOLICITUDES).filter(function (f) {
@@ -288,7 +344,7 @@ function enviarReporteSemanal() {
     texto += '  · ' + m + ': ' + porMotivo[m] + '\n';
   });
 
-  GmailApp.sendEmail(config['Correo del encargado'], 'Teline · Reporte semanal de devoluciones', texto);
+  return texto;
 }
 
 /* ───────────── Funciones de apoyo ───────────── */
@@ -359,8 +415,8 @@ function fechaExacta(anio, mes, dia, texto) {
 
 /**
  * Se corre a mano desde el editor (Ejecutar → probarReglas). No manda correos
- * ni escribe en la hoja: solo revisa las funciones de fechas y la regla de
- * días, y escribe en el registro cuántas pruebas pasaron.
+ * ni escribe en la hoja: solo revisa las funciones de fechas y las reglas
+ * de decidir con datos de ejemplo, y escribe en el registro cuántas pasaron.
  */
 function probarReglas() {
   const casos = [
@@ -373,7 +429,20 @@ function probarReglas() {
     ['29/02/2028 (bisiesto) es válida', function () { return aFecha('29/02/2028').getDate() === 29; }],
     ['Entrega 6/11 y solicitud 6/12 = 30 días', function () { return diasEntre(new Date(2026, 10, 6), new Date(2026, 11, 6, 22, 0)) === 30; }],
     ['Entrega 5/11 y solicitud 6/12 = 31 días', function () { return diasEntre(new Date(2026, 10, 5), new Date(2026, 11, 6, 8, 0)) === 31; }],
-    ['Entrega futura da días negativos', function () { return diasEntre(new Date(2026, 11, 10), new Date(2026, 11, 6)) < 0; }]
+    ['Entrega futura da días negativos', function () { return diasEntre(new Date(2026, 11, 10), new Date(2026, 11, 6)) < 0; }],
+
+    ['Decidir: pedido que no existe', function () { return motivoDe({ folio: 'TL-9' }) === 'Pedido o producto no encontrado'; }],
+    ['Decidir: producto sin devolución', function () { return motivoDe({ codigo: 'P2' }) === 'Producto sin devolución'; }],
+    ['Decidir: 30 días se aprueba', function () { return motivoDe({}) === 'Dentro de plazo (30 días)'; }],
+    ['Decidir: 31 días se rechaza', function () { return motivoDe({ fecha: new Date(2026, 11, 7) }) === 'Fuera de plazo (31 días)'; }],
+    ['Decidir: entrega futura se rechaza', function () { return motivoDe({ fecha: new Date(2026, 10, 1) }) === 'El pedido todavía no se entrega'; }],
+    ['Decidir: prenda usada se rechaza', function () { return motivoDe({ estado: 'Usada' }) === 'Prenda usada o dañada'; }],
+    ['Decidir: prenda dañada se rechaza', function () { return motivoDe({ estado: 'Dañada' }) === 'Prenda usada o dañada'; }],
+    ['Decidir: defecto de fábrica se aprueba', function () { return motivoDe({ estado: 'Defecto de fábrica' }) === 'Dentro de plazo (30 días)'; }],
+    ['Decidir: estado desconocido es error', function () { return lanzaError(function () { motivoDe({ estado: 'Nueva' }); }); }],
+    ['Decidir: Config en 31 es error', function () { return lanzaError(function () { motivoDe({}, 31); }); }],
+    ['Decidir: devolución ya aprobada se rechaza', function () { return motivoDe({ codigo: 'P3' }) === 'Devolución ya solicitada'; }],
+    ['Decidir: una rechazada antes no estorba', function () { return motivoDe({ codigo: 'P4' }) === 'Dentro de plazo (30 días)'; }]
   ];
   let pasaron = 0;
   casos.forEach(function (c) {
@@ -382,6 +451,30 @@ function probarReglas() {
     Logger.log((ok ? 'PASA   ' : 'FALLA  ') + c[0]);
   });
   Logger.log(pasaron + ' de ' + casos.length + ' pruebas pasaron');
+}
+
+/**
+ * Corre decidir con una hoja de ejemplo que solo existe en memoria. «cambios»
+ * reemplaza datos de una solicitud que sí se aprobaría (pedido entregado el
+ * 6/11/2026 y solicitud del 6/12/2026). Devuelve el motivo del resultado.
+ */
+function motivoDe(cambios, plazo) {
+  const tablas = {};
+  tablas[HOJA_PEDIDOS] = [['Folio', 'Cliente', 'Código producto', 'Fecha de entrega']]
+    .concat(['P1', 'P2', 'P3', 'P4'].map(function (c) { return ['TL-1', 'Ejemplo', c, '2026-11-06']; }));
+  tablas[HOJA_PRODUCTOS] = [['Código', 'Producto', 'Categoría', 'Acepta devolución'],
+    ['P1', 'Playera', 'Ropa', 'Sí'], ['P2', 'Aretes', 'Accesorios', 'No'],
+    ['P3', 'Jeans', 'Ropa', 'Sí'], ['P4', 'Blusa', 'Ropa', 'Sí']];
+  tablas[HOJA_SOLICITUDES] = [['Folio', 'Código producto', 'Resultado'],
+    ['TL-1', 'P3', 'Aprobada'], ['TL-1', 'P4', 'Rechazada']];
+  const libroDeEjemplo = {
+    getSheetByName: function (nombre) {
+      return { getDataRange: function () { return { getValues: function () { return tablas[nombre]; } }; } };
+    }
+  };
+  const solicitud = Object.assign({ fecha: new Date(2026, 11, 6), folio: 'TL-1', codigo: 'P1',
+    estado: 'Sin usar y con etiquetas' }, cambios);
+  return decidir(solicitud, libroDeEjemplo, { 'Días de plazo': plazo || PLAZO_DEL_CASO }).motivo;
 }
 
 function lanzaError(fn) {
